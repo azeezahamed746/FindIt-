@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import API from "./api";
 import "./App.css";
 
 function AdminDashboard() {
@@ -23,51 +24,39 @@ function AdminDashboard() {
 
     setAuthorized(true);
 
-    setItems(JSON.parse(localStorage.getItem("finditItems") || "[]"));
-    setClaims(JSON.parse(localStorage.getItem("finditClaims") || "[]"));
+    Promise.all([
+      API.get("/admin/items"),
+      API.get("/admin/claims"),
+    ])
+      .then(([itemsResponse, claimsResponse]) => {
+        setItems(itemsResponse.data);
+        setClaims(claimsResponse.data);
+      })
+      .catch((error) => {
+        console.error("Unable to load admin data:", error);
+        alert(error.response?.data?.message || "Unable to load admin data.");
+      });
   }, [navigate]);
 
-  const updateClaim = (claimId, newStatus) => {
-    const updatedClaims = claims.map((claim) =>
-      claim.id === claimId
-        ? { ...claim, status: newStatus }
-        : claim
-    );
-
-    setClaims(updatedClaims);
-    localStorage.setItem("finditClaims", JSON.stringify(updatedClaims));
-
-    const selectedClaim = claims.find(
-      (claim) => claim.id === claimId
-    );
-
-    if (selectedClaim) {
-      const savedNotifications = JSON.parse(
-        localStorage.getItem("finditNotifications") || "[]"
+  const updateClaim = async (claimId, newStatus) => {
+    try {
+      const response = await API.patch(`/admin/claims/${claimId}`, {
+        status: newStatus,
+      });
+      setClaims((previous) =>
+        previous.map((claim) =>
+          claim._id === claimId ? response.data.claim : claim
+        )
       );
-
-      const newNotification = {
-        id: Date.now(),
-        email: selectedClaim.claimantEmail,
-        title: `Claim ${newStatus}`,
-        message: `Your claim for "${selectedClaim.itemTitle}" has been ${newStatus.toLowerCase()} by the FindIt admin.`,
-        date: new Date().toLocaleString(),
-        read: false,
-      };
-
-      savedNotifications.push(newNotification);
-
-      localStorage.setItem(
-        "finditNotifications",
-        JSON.stringify(savedNotifications)
-      );
+      alert(`Claim ${newStatus.toLowerCase()} successfully! Student notified.`);
+    } catch (error) {
+      alert(error.response?.data?.message || "Unable to update claim.");
     }
-
-    alert(`Claim ${newStatus.toLowerCase()} successfully! Student notified.`);
   };
 
   const logout = () => {
     localStorage.removeItem("finditCurrentUser");
+    localStorage.removeItem("finditToken");
     navigate("/admin-login");
   };
 
@@ -115,7 +104,7 @@ function AdminDashboard() {
           <p>No reports available.</p>
         ) : (
           items.map((item) => (
-            <div key={item.id} style={{
+            <div key={item._id} style={{
               border: "1px solid #ddd",
               borderRadius: "10px",
               padding: "15px",
@@ -139,7 +128,7 @@ function AdminDashboard() {
           <p>No claim requests yet.</p>
         ) : (
           claims.map((claim) => (
-            <div key={claim.id} style={{
+            <div key={claim._id} style={{
               border: "1px solid #ddd",
               borderRadius: "10px",
               padding: "15px",
@@ -159,11 +148,11 @@ function AdminDashboard() {
                   gap: "10px",
                   flexWrap: "wrap"
                 }}>
-                  <button onClick={() => updateClaim(claim.id, "Approved")}>
+                  <button onClick={() => updateClaim(claim._id, "Approved")}>
                     Approve
                   </button>
 
-                  <button onClick={() => updateClaim(claim.id, "Rejected")}>
+                  <button onClick={() => updateClaim(claim._id, "Rejected")}>
                     Reject
                   </button>
                 </div>

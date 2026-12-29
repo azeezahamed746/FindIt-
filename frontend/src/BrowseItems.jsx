@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import API from "./api";
 import findMatches from "./Matching";
 import "./App.css";
 
@@ -9,14 +10,30 @@ function BrowseItems() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [matches, setMatches] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const savedItems = JSON.parse(
-      localStorage.getItem("finditItems") || "[]"
-    );
+    const fetchItems = async () => {
+      try {
+        const response = await API.get("/items");
 
-    setItems(savedItems);
-    setMatches(findMatches(savedItems));
+        // Convert MongoDB IDs into the id format used by the existing UI.
+        const savedItems = response.data.map((item) => ({
+          ...item,
+          id: item._id,
+        }));
+
+        setItems(savedItems);
+        setMatches(findMatches(savedItems));
+      } catch (error) {
+        console.error("Error fetching items:", error);
+        alert("Unable to load items. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchItems();
   }, []);
 
   const filteredItems = items.filter((item) => {
@@ -38,16 +55,20 @@ function BrowseItems() {
         <p>Explore lost and found items reported by students.</p>
 
         {/* Possible Matches Section */}
-        <div style={{
-          background: "#eef6ff",
-          padding: "18px",
-          borderRadius: "12px",
-          marginBottom: "25px"
-        }}>
+        <div
+          style={{
+            background: "#eef6ff",
+            padding: "18px",
+            borderRadius: "12px",
+            marginBottom: "25px",
+          }}
+        >
           <h2>Possible Lost & Found Matches</h2>
           <p>FindIt automatically compares Lost and Found reports.</p>
 
-          {matches.length === 0 ? (
+          {loading ? (
+            <p>Finding possible matches...</p>
+          ) : matches.length === 0 ? (
             <p>No possible matches found yet.</p>
           ) : (
             matches.map((match, index) => (
@@ -58,7 +79,7 @@ function BrowseItems() {
                   padding: "15px",
                   borderRadius: "10px",
                   marginTop: "12px",
-                  border: "1px solid #d5e5f5"
+                  border: "1px solid #d5e5f5",
                 }}
               >
                 <h3>Possible Match #{index + 1}</h3>
@@ -109,14 +130,18 @@ function BrowseItems() {
 
         <h3>{filteredItems.length} Items Found</h3>
 
-        {filteredItems.length === 0 ? (
+        {loading ? (
+          <p>Loading items...</p>
+        ) : filteredItems.length === 0 ? (
           <p>No items found. Try another search.</p>
         ) : (
-          <div style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
-            gap: "20px"
-          }}>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+              gap: "20px",
+            }}
+          >
             {filteredItems.map((item) => (
               <div
                 key={item.id}
@@ -124,7 +149,7 @@ function BrowseItems() {
                   border: "1px solid #ddd",
                   borderRadius: "12px",
                   padding: "15px",
-                  textAlign: "left"
+                  textAlign: "left",
                 }}
               >
                 {item.image && (
@@ -135,7 +160,7 @@ function BrowseItems() {
                       width: "100%",
                       height: "160px",
                       objectFit: "cover",
-                      borderRadius: "8px"
+                      borderRadius: "8px",
                     }}
                   />
                 )}

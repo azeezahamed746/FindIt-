@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import API from "../api";
 import "../App.css";
 
 function Register() {
@@ -14,11 +15,13 @@ function Register() {
     confirmPassword: "",
   });
 
+  const [loading, setLoading] = useState(false);
+
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (form.password !== form.confirmPassword) {
@@ -31,27 +34,26 @@ function Register() {
       return;
     }
 
-    const users = JSON.parse(
-      localStorage.getItem("finditUsers") || "[]"
-    );
+    try {
+      setLoading(true);
 
-    if (users.some((user) => user.email === form.email)) {
-      alert("An account with this email already exists.");
-      return;
+      const response = await API.post("/auth/register", {
+        name: form.name,
+        email: form.email,
+        studentId: form.studentId,
+        password: form.password,
+      });
+
+      alert(response.data.message || "Registration successful! Please log in.");
+      navigate("/login");
+    } catch (error) {
+      alert(
+        error.response?.data?.message ||
+        "Registration failed. Please check your backend connection."
+      );
+    } finally {
+      setLoading(false);
     }
-
-    users.push({
-      name: form.name,
-      email: form.email,
-      studentId: form.studentId,
-      password: form.password,
-      role: "student",
-    });
-
-    localStorage.setItem("finditUsers", JSON.stringify(users));
-
-    alert("Registration successful! Please log in.");
-    navigate("/login");
   };
 
   return (
@@ -94,6 +96,7 @@ function Register() {
             placeholder="Password"
             value={form.password}
             onChange={handleChange}
+            minLength={8}
             required
           />
 
@@ -103,10 +106,13 @@ function Register() {
             placeholder="Confirm password"
             value={form.confirmPassword}
             onChange={handleChange}
+            minLength={8}
             required
           />
 
-          <button type="submit">Create Account</button>
+          <button type="submit" disabled={loading}>
+            {loading ? "Creating Account..." : "Create Account"}
+          </button>
         </form>
 
         <p>

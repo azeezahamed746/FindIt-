@@ -2,6 +2,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import "../App.css";
+import API from "../api";
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -19,21 +20,20 @@ function Dashboard() {
     const currentUser = JSON.parse(savedUser);
     setUser(currentUser);
 
-    const notifications = JSON.parse(
-      localStorage.getItem("finditNotifications") || "[]"
-    );
-
-    const unread = notifications.filter(
-      (notification) =>
-        notification.email === currentUser.email &&
-        !notification.read
-    );
-
-    setUnreadCount(unread.length);
+    API.get("/notifications")
+      .then((response) => {
+        setUnreadCount(
+          response.data.filter((notification) => !notification.read).length
+        );
+      })
+      .catch((error) => {
+        console.error("Unable to load notifications:", error);
+      });
   }, [navigate]);
 
   const logout = () => {
     localStorage.removeItem("finditCurrentUser");
+    localStorage.removeItem("finditToken");
     navigate("/login");
   };
 

@@ -1,36 +1,46 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import API from "./api";
 import "./App.css";
 
 function AdminLogin() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const handleSubmit = (e) => {
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Demo admin credentials
-    const adminEmail = "admin@gmail.com";
-    const adminPassword = "admin@123";
-    if (
-      email.trim().toLowerCase() === adminEmail &&
-      password === adminPassword
-    ) {
-      const adminUser = {
-        name: "FindIt Admin",
-        email: adminEmail,
-        role: "admin",
-      };
-      localStorage.setItem(
-        "finditCurrentUser",
-        JSON.stringify(adminUser)
-      );
+    setLoading(true);
+
+    try {
+      const response = await API.post("/auth/login", {
+        email,
+        password,
+      });
+
+      const { token, user } = response.data;
+
+      if (user.role !== "admin") {
+        alert("Access denied! Only administrators can log in here.");
+        return;
+      }
+
+      localStorage.setItem("finditToken", token);
+      localStorage.setItem("finditCurrentUser", JSON.stringify(user));
+
       alert("Admin login successful!");
       navigate("/admin");
-    } else {
-      alert("Invalid admin email or password!");
+    } catch (error) {
+      alert(
+        error.response?.data?.message || "Invalid admin email or password!"
+      );
+    } finally {
+      setLoading(false);
     }
   };
+
   return (
     <div className="auth-page">
       <div className="auth-card">
@@ -54,7 +64,9 @@ function AdminLogin() {
             required
           />
 
-          <button type="submit">Login as Admin</button>
+          <button type="submit" disabled={loading}>
+            {loading ? "Logging in..." : "Login as Admin"}
+          </button>
         </form>
 
         <p>

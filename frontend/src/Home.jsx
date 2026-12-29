@@ -6,6 +6,7 @@ import {
   Menu, X, CheckCircle, Bell, LayoutDashboard, ClipboardList
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import API from "./api";
 import "./App.css";
 
 const sampleItems = [
@@ -22,24 +23,24 @@ function Home() {
   const [items, setItems] = useState(sampleItems);
 
   useEffect(() => {
-    try {
-      const reportedItems = JSON.parse(localStorage.getItem("finditItems") || "[]");
+    API.get("/items")
+      .then((response) => {
+        const reportedItems = response.data.map((item) => ({
+          id: item._id,
+          name: item.title,
+          category: item.category,
+          location: item.location,
+          date: item.date,
+          type: item.type,
+          image: item.image,
+          icon: Package,
+        }));
 
-      const formattedItems = reportedItems.map((item) => ({
-        id: item.id,
-        name: item.title,
-        category: item.category,
-        location: item.location,
-        date: item.date,
-        type: item.type,
-        image: item.image,
-        icon: Package,
-      }));
-
-      setItems([...formattedItems, ...sampleItems]);
-    } catch (error) {
-      console.error("Error loading reported items:", error);
-    }
+        setItems([...reportedItems, ...sampleItems]);
+      })
+      .catch((error) => {
+        console.error("Error loading reported items:", error);
+      });
   }, []);
 
   const currentUser = JSON.parse(

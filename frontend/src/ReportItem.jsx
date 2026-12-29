@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import API from "./api";
 import "./App.css";
 
 function ReportItem() {
@@ -16,41 +17,41 @@ function ReportItem() {
   });
 
   const [image, setImage] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const user = JSON.parse(localStorage.getItem("finditCurrentUser"));
+    const user = JSON.parse(
+      localStorage.getItem("finditCurrentUser") || "null"
+    );
 
-    if (!user) {
+    if (!user || !localStorage.getItem("finditToken")) {
       navigate("/login");
       return;
     }
 
-    const existingItems = JSON.parse(
-      localStorage.getItem("finditItems") || "[]"
-    );
+    setLoading(true);
 
-    const newItem = {
-      id: Date.now(),
-      ...form,
-      image,
-      reportedBy: user.name,
-      email: user.email,
-    };
+    try {
+      await API.post("/items", {
+        ...form,
+        image: image || "",
+      });
 
-    localStorage.setItem(
-      "finditItems",
-      JSON.stringify([...existingItems, newItem])
-    );
-
-    alert("Item reported successfully!");
-
-    navigate("/dashboard");
+      alert("Item reported successfully!");
+      navigate("/dashboard");
+    } catch (error) {
+      alert(
+        error.response?.data?.message || "Failed to report item. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -130,14 +131,20 @@ function ReportItem() {
 
                 reader.onloadend = () => setImage(reader.result);
                 reader.readAsDataURL(file);
+              } else {
+                setImage(null);
               }
             }}
           />
 
-          <button type="submit">Submit Report</button>
+          <button type="submit" disabled={loading}>
+            {loading ? "Submitting..." : "Submit Report"}
+          </button>
         </form>
 
-        <p><Link to="/dashboard">Back to Dashboard</Link></p>
+        <p>
+          <Link to="/dashboard">Back to Dashboard</Link>
+        </p>
       </div>
     </div>
   );

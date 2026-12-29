@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import API from "./api";
 import "./App.css";
 
 function MyActivity() {
@@ -22,21 +23,18 @@ function MyActivity() {
 
     setUser(currentUser);
 
-    const allItems = JSON.parse(
-      localStorage.getItem("finditItems") || "[]"
-    );
-
-    const allClaims = JSON.parse(
-      localStorage.getItem("finditClaims") || "[]"
-    );
-
-    setReports(
-      allItems.filter(item => item.email === currentUser.email)
-    );
-
-    setClaims(
-      allClaims.filter(claim => claim.claimantEmail === currentUser.email)
-    );
+    Promise.all([
+      API.get("/items/my/reports"),
+      API.get("/claims/my"),
+    ])
+      .then(([itemsResponse, claimsResponse]) => {
+        setReports(itemsResponse.data);
+        setClaims(claimsResponse.data);
+      })
+      .catch((error) => {
+        console.error("Unable to load activity:", error);
+        alert(error.response?.data?.message || "Unable to load your activity.");
+      });
   }, [navigate]);
 
   const getStatusStyle = (status) => {
@@ -89,7 +87,7 @@ function MyActivity() {
           <p>You haven't reported any items yet.</p>
         ) : (
           reports.map(item => (
-            <div key={item.id} style={{
+            <div key={item._id} style={{
               border: "1px solid #ddd",
               borderRadius: "10px",
               padding: "15px",
@@ -126,7 +124,7 @@ function MyActivity() {
           <p>You haven't submitted any claims yet.</p>
         ) : (
           claims.map(claim => (
-            <div key={claim.id} style={{
+            <div key={claim._id} style={{
               border: "1px solid #ddd",
               borderRadius: "10px",
               padding: "15px",

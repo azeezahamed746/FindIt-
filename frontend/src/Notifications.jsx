@@ -1,7 +1,8 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, CheckCircle, Clock, AlertCircle } from "lucide-react";
+import { Bell, CheckCircle, Clock } from "lucide-react";
+import API from "./api";
 import "./App.css";
 
 function Notifications() {
@@ -13,40 +14,37 @@ function Notifications() {
   useEffect(() => {
     if (!currentUser) return;
 
-    const savedNotifications = JSON.parse(
-      localStorage.getItem("finditNotifications") || "[]"
-    );
-
-    const userNotifications = savedNotifications.filter(
-      (notification) => notification.email === currentUser.email
-    );
-
-    setNotifications(userNotifications);
+    API.get("/notifications")
+      .then((response) => setNotifications(response.data))
+      .catch((error) => {
+        console.error("Unable to load notifications:", error);
+      });
   }, [currentUser?.email]);
 
-  const markAsRead = (id) => {
-    const savedNotifications = JSON.parse(
-      localStorage.getItem("finditNotifications") || "[]"
-    );
+  const markAsRead = async (id) => {
+    try {
+      await API.patch(`/notifications/${id}/read`);
+      setNotifications((previous) =>
+        previous.map((notification) =>
+          notification._id === id
+            ? { ...notification, read: true }
+            : notification
+        )
+      );
+    } catch (error) {
+      alert(error.response?.data?.message || "Unable to mark notification as read.");
+    }
+  };
 
-    const updatedNotifications = savedNotifications.map((notification) =>
-      notification.id === id
-        ? { ...notification, read: true }
-        : notification
-    );
-
-    localStorage.setItem(
-      "finditNotifications",
-      JSON.stringify(updatedNotifications)
-    );
-
-    setNotifications((previous) =>
-      previous.map((notification) =>
-        notification.id === id
-          ? { ...notification, read: true }
-          : notification
-      )
-    );
+  const markAllAsRead = async () => {
+    try {
+      await API.patch("/notifications/read-all");
+      setNotifications((previous) =>
+        previous.map((notification) => ({ ...notification, read: true }))
+      );
+    } catch (error) {
+      alert(error.response?.data?.message || "Unable to mark notifications as read.");
+    }
   };
 
   if (!currentUser) {
@@ -72,6 +70,10 @@ function Notifications() {
           Notifications
         </h3>
 
+        {notifications.some((notification) => !notification.read) && (
+          <button onClick={markAllAsRead}>Mark All as Read</button>
+        )}
+
         {notifications.length === 0 ? (
           <div style={{ padding: "30px" }}>
             <Bell size={40} />
@@ -84,7 +86,7 @@ function Notifications() {
             .reverse()
             .map((notification) => (
               <div
-                key={notification.id}
+                key={notification._id}
                 style={{
                   border: "1px solid #ddd",
                   borderRadius: "10px",
@@ -109,12 +111,16 @@ function Notifications() {
 
                 <p>{notification.message}</p>
 
-                <small>{notification.date}</small>
+                <small>
+                  {notification.createdAt
+                    ? new Date(notification.createdAt).toLocaleString()
+                    : ""}
+                </small>
 
                 {!notification.read && (
                   <div>
                     <button
-                      onClick={() => markAsRead(notification.id)}
+                      onClick={() => markAsRead(notification._id)}
                       style={{ marginTop: "10px" }}
                     >
                       Mark as Read

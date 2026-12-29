@@ -1,16 +1,36 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import API from "./api";
 import "./App.css";
 
 function ItemDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const items = JSON.parse(localStorage.getItem("finditItems") || "[]");
-  const item = items.find((item) => String(item.id) === id);
-
+  const [item, setItem] = useState(null);
+  const [loadingItem, setLoadingItem] = useState(true);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    API.get(`/items/${id}`)
+      .then((response) => setItem(response.data))
+      .catch((error) => {
+        console.error("Unable to load item:", error);
+        setItem(null);
+      })
+      .finally(() => setLoadingItem(false));
+  }, [id]);
+
+  if (loadingItem) {
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <h2>Loading item...</h2>
+        </div>
+      </div>
+    );
+  }
 
   if (!item) {
     return (
@@ -23,7 +43,7 @@ function ItemDetails() {
     );
   }
 
-  const submitClaim = (e) => {
+  const submitClaim = async (e) => {
     e.preventDefault();
 
     const user = JSON.parse(
@@ -35,67 +55,14 @@ function ItemDetails() {
       return;
     }
 
-    if (item.email === user.email) {
-      alert("You cannot claim an item reported by your own account.");
-      return;
+    try {
+      await API.post(`/claims/${item._id}`, { message });
+      alert("Claim request submitted successfully! The item reporter has been notified.");
+      setMessage("");
+      navigate("/activity");
+    } catch (error) {
+      alert(error.response?.data?.message || "Unable to submit your claim.");
     }
-
-    const claims = JSON.parse(
-      localStorage.getItem("finditClaims") || "[]"
-    );
-
-    const alreadyClaimed = claims.some(
-      (claim) =>
-        claim.itemId === item.id &&
-        claim.claimantEmail === user.email
-    );
-
-    if (alreadyClaimed) {
-      alert("You have already submitted a claim for this item.");
-      return;
-    }
-
-    const newClaim = {
-      id: Date.now(),
-      itemId: item.id,
-      itemTitle: item.title,
-      claimantName: user.name,
-      claimantEmail: user.email,
-      message,
-      status: "Pending",
-    };
-
-    // Save claim
-    localStorage.setItem(
-      "finditClaims",
-      JSON.stringify([...claims, newClaim])
-    );
-
-    // Create notification for the original reporter
-    if (item.email) {
-      const notifications = JSON.parse(
-        localStorage.getItem("finditNotifications") || "[]"
-      );
-
-      const newNotification = {
-        id: Date.now() + 1,
-        email: item.email,
-        title: "New Claim Received",
-        message: `${user.name} has submitted a claim for your item: ${item.title}.`,
-        date: new Date().toLocaleString(),
-        read: false,
-      };
-
-      localStorage.setItem(
-        "finditNotifications",
-        JSON.stringify([...notifications, newNotification])
-      );
-    }
-
-    alert("Claim request submitted successfully! The item reporter has been notified.");
-
-    setMessage("");
-    navigate("/browse");
   };
 
   return (
