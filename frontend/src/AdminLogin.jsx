@@ -5,17 +5,13 @@ import "./App.css";
 
 function AdminLogin() {
   const navigate = useNavigate();
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
   const handleSubmit = (e) => {
     e.preventDefault();
-
     // Demo admin credentials
     const adminEmail = "admin@gmail.com";
     const adminPassword = "admin@123";
-
     if (
       email.trim().toLowerCase() === adminEmail &&
       password === adminPassword
@@ -25,19 +21,16 @@ function AdminLogin() {
         email: adminEmail,
         role: "admin",
       };
-
       localStorage.setItem(
         "finditCurrentUser",
         JSON.stringify(adminUser)
       );
-
       alert("Admin login successful!");
       navigate("/admin");
     } else {
       alert("Invalid admin email or password!");
     }
   };
-
   return (
     <div className="auth-page">
       <div className="auth-card">
