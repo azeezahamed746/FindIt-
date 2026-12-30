@@ -9,6 +9,7 @@ function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -31,7 +32,7 @@ function Login() {
         navigate("/dashboard");
       }
     } catch (error) {
-      alert(
+      setErrorMessage(
         error.response?.data?.message || "Invalid email or password."
       );
     } finally {
@@ -44,6 +45,9 @@ function Login() {
       <div className="auth-card">
         <h1>Welcome Back!</h1>
         <p>Login to your FindIt account.</p>
+        {errorMessage && (
+          <p className="feedback-message" role="alert">{errorMessage}</p>
+        )}
 
         <form onSubmit={handleSubmit}>
           <input

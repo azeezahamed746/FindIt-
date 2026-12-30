@@ -10,6 +10,7 @@ function MyActivity() {
   const [user, setUser] = useState(null);
   const [reports, setReports] = useState([]);
   const [claims, setClaims] = useState([]);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     const currentUser = JSON.parse(
@@ -33,7 +34,7 @@ function MyActivity() {
       })
       .catch((error) => {
         console.error("Unable to load activity:", error);
-        alert(error.response?.data?.message || "Unable to load your activity.");
+        setErrorMessage(error.response?.data?.message || "Unable to load your activity.");
       });
   }, [navigate]);
 
@@ -56,6 +57,9 @@ function MyActivity() {
       <div className="auth-card" style={{ maxWidth: "900px" }}>
         <h1>My Activity</h1>
         <p>Welcome, {user.name}!</p>
+        {errorMessage && (
+          <p className="feedback-message" role="alert">{errorMessage}</p>
+        )}
 
         <div style={{
           display: "flex",

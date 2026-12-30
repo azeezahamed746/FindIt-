@@ -10,6 +10,7 @@ function AdminDashboard() {
   const [items, setItems] = useState([]);
   const [claims, setClaims] = useState([]);
   const [authorized, setAuthorized] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     const currentUser = JSON.parse(
@@ -17,7 +18,6 @@ function AdminDashboard() {
     );
 
     if (!currentUser || currentUser.role !== "admin") {
-      alert("Access denied! Admin login required.");
       navigate("/admin-login");
       return;
     }
@@ -34,7 +34,7 @@ function AdminDashboard() {
       })
       .catch((error) => {
         console.error("Unable to load admin data:", error);
-        alert(error.response?.data?.message || "Unable to load admin data.");
+        setErrorMessage(error.response?.data?.message || "Unable to load admin data.");
       });
   }, [navigate]);
 
@@ -48,9 +48,9 @@ function AdminDashboard() {
           claim._id === claimId ? response.data.claim : claim
         )
       );
-      alert(`Claim ${newStatus.toLowerCase()} successfully! Student notified.`);
+      setErrorMessage("");
     } catch (error) {
-      alert(error.response?.data?.message || "Unable to update claim.");
+      setErrorMessage(error.response?.data?.message || "Unable to update claim.");
     }
   };
 
@@ -69,6 +69,9 @@ function AdminDashboard() {
       <div className="auth-card" style={{ maxWidth: "950px" }}>
         <h1>Admin Dashboard</h1>
         <p>Manage FindIt reports and student claim requests.</p>
+        {errorMessage && (
+          <p className="feedback-message" role="alert">{errorMessage}</p>
+        )}
 
         <button onClick={logout}>Admin Logout</button>
 

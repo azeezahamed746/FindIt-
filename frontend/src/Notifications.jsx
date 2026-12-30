@@ -7,6 +7,7 @@ import "./App.css";
 
 function Notifications() {
   const [notifications, setNotifications] = useState([]);
+  const [errorMessage, setErrorMessage] = useState("");
   const currentUser = JSON.parse(
     localStorage.getItem("finditCurrentUser") || "null"
   );
@@ -32,7 +33,7 @@ function Notifications() {
         )
       );
     } catch (error) {
-      alert(error.response?.data?.message || "Unable to mark notification as read.");
+      setErrorMessage(error.response?.data?.message || "Unable to mark notification as read.");
     }
   };
 
@@ -43,7 +44,7 @@ function Notifications() {
         previous.map((notification) => ({ ...notification, read: true }))
       );
     } catch (error) {
-      alert(error.response?.data?.message || "Unable to mark notifications as read.");
+      setErrorMessage(error.response?.data?.message || "Unable to mark notifications as read.");
     }
   };
 
@@ -64,6 +65,9 @@ function Notifications() {
         <Bell size={35} />
         <h1>My Notifications</h1>
         <p>Stay updated about your lost and found reports.</p>
+        {errorMessage && (
+          <p className="feedback-message" role="alert">{errorMessage}</p>
+        )}
 
         <h3>
           {notifications.filter((item) => !item.read).length} Unread

@@ -11,6 +11,7 @@ function BrowseItems() {
   const [filter, setFilter] = useState("All");
   const [matches, setMatches] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     const fetchItems = async () => {
@@ -27,7 +28,7 @@ function BrowseItems() {
         setMatches(findMatches(savedItems));
       } catch (error) {
         console.error("Error fetching items:", error);
-        alert("Unable to load items. Please try again.");
+        setErrorMessage("Unable to load items. Please try again.");
       } finally {
         setLoading(false);
       }
@@ -53,6 +54,9 @@ function BrowseItems() {
       <div className="auth-card" style={{ maxWidth: "900px" }}>
         <h1>Browse Items</h1>
         <p>Explore lost and found items reported by students.</p>
+        {errorMessage && (
+          <p className="feedback-message" role="alert">{errorMessage}</p>
+        )}
 
         {/* Possible Matches Section */}
         <div

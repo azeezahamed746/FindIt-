@@ -18,6 +18,7 @@ function ReportItem() {
 
   const [image, setImage] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -43,10 +44,9 @@ function ReportItem() {
         image: image || "",
       });
 
-      alert("Item reported successfully!");
       navigate("/dashboard");
     } catch (error) {
-      alert(
+      setErrorMessage(
         error.response?.data?.message || "Failed to report item. Please try again."
       );
     } finally {
@@ -59,6 +59,9 @@ function ReportItem() {
       <div className="auth-card">
         <h1>Report an Item</h1>
         <p>Help the campus community find lost belongings.</p>
+        {errorMessage && (
+          <p className="feedback-message" role="alert">{errorMessage}</p>
+        )}
 
         <form onSubmit={handleSubmit}>
           <label>Report Type</label>

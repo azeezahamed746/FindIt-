@@ -819,6 +819,15 @@ footer p, footer > span {
   margin-bottom: 20px;
 }
 
+.feedback-message {
+  color: #b42318 !important;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 12px 0 !important;
+}
+
 .auth-card form {
   display: flex;
   flex-direction: column;

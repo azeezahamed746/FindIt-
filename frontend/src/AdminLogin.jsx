@@ -9,6 +9,7 @@ function AdminLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -23,17 +24,16 @@ function AdminLogin() {
       const { token, user } = response.data;
 
       if (user.role !== "admin") {
-        alert("Access denied! Only administrators can log in here.");
+        setErrorMessage("Access denied! Only administrators can log in here.");
         return;
       }
 
       localStorage.setItem("finditToken", token);
       localStorage.setItem("finditCurrentUser", JSON.stringify(user));
 
-      alert("Admin login successful!");
       navigate("/admin");
     } catch (error) {
-      alert(
+      setErrorMessage(
         error.response?.data?.message || "Invalid admin email or password!"
       );
     } finally {
@@ -46,6 +46,9 @@ function AdminLogin() {
       <div className="auth-card">
         <h1>Admin Login</h1>
         <p>Sign in to manage FindIt reports and claims.</p>
+        {errorMessage && (
+          <p className="feedback-message" role="alert">{errorMessage}</p>
+        )}
 
         <form onSubmit={handleSubmit}>
           <input

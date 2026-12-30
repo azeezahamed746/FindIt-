@@ -16,6 +16,7 @@ function Register() {
   });
 
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -25,29 +26,29 @@ function Register() {
     e.preventDefault();
 
     if (form.password !== form.confirmPassword) {
-      alert("Passwords do not match!");
+      setErrorMessage("Passwords do not match!");
       return;
     }
 
     if (!form.email.toLowerCase().endsWith(".edu")) {
-      alert("Please enter your college email address.");
+      setErrorMessage("Please enter your college email address.");
       return;
     }
 
     try {
       setLoading(true);
+      setErrorMessage("");
 
-      const response = await API.post("/auth/register", {
+      await API.post("/auth/register", {
         name: form.name,
         email: form.email,
         studentId: form.studentId,
         password: form.password,
       });
 
-      alert(response.data.message || "Registration successful! Please log in.");
       navigate("/login");
     } catch (error) {
-      alert(
+      setErrorMessage(
         error.response?.data?.message ||
         "Registration failed. Please check your backend connection."
       );
@@ -63,6 +64,9 @@ function Register() {
         <p>
           Join FindIt and help reunite people with their belongings.
         </p>
+        {errorMessage && (
+          <p className="feedback-message" role="alert">{errorMessage}</p>
+        )}
 
         <form onSubmit={handleSubmit}>
           <input

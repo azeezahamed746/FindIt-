@@ -11,6 +11,7 @@ function ItemDetails() {
   const [item, setItem] = useState(null);
   const [loadingItem, setLoadingItem] = useState(true);
   const [message, setMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     API.get(`/items/${id}`)
@@ -57,11 +58,10 @@ function ItemDetails() {
 
     try {
       await API.post(`/claims/${item._id}`, { message });
-      alert("Claim request submitted successfully! The item reporter has been notified.");
       setMessage("");
       navigate("/activity");
     } catch (error) {
-      alert(error.response?.data?.message || "Unable to submit your claim.");
+      setErrorMessage(error.response?.data?.message || "Unable to submit your claim.");
     }
   };
 
@@ -94,6 +94,9 @@ function ItemDetails() {
 
         <h2>Submit a Claim Request</h2>
         <p>If this item belongs to you, explain how you can identify it.</p>
+        {errorMessage && (
+          <p className="feedback-message" role="alert">{errorMessage}</p>
+        )}
 
         <form onSubmit={submitClaim}>
           <textarea
